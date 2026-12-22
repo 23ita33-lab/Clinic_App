@@ -13,9 +13,10 @@ jobs:
 
       - name: Install XcodeGen & Generate Project
         run: |
-          curl -L https://github.com -o xcodegen.zip
+          curl -L "https://github.com" -o xcodegen.zip
           unzip -q xcodegen.zip
           ./xcodegen/bin/xcodegen generate
+          rm -rf xcodegen xcodegen.zip
 
       - name: Boot iPhone Simulator
         run: |
