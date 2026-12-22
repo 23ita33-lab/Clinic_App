@@ -27,7 +27,7 @@ jobs:
           xcrun simctl boot "$UDID" || true
           echo "SIM_UDID=$UDID" >> $GITHUB_ENV
 
-      - name: Build & Launch HealMap App
+      - name: Build & Capture All 5 Screens
         run: |
           xcodebuild build \
             -project HealMap.xcodeproj \
@@ -38,19 +38,19 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
           APP_PATH="build/Build/Products/Debug-iphonesimulator/HealMap.app"
-          echo "Found app at: $APP_PATH"
           BUNDLE_ID=$(defaults read "$(pwd)/$APP_PATH/Info.plist" CFBundleIdentifier)
-          echo "Bundle ID: $BUNDLE_ID"
           xcrun simctl install "$SIM_UDID" "$APP_PATH"
-          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
-          sleep 5
+          mkdir -p screenshots
 
-      - name: Take Simulator Screenshot
-        run: |
-          xcrun simctl io "$SIM_UDID" screenshot healmap_ios_output.png
+          for SCREEN in home wound hospital doctor tools; do
+            xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+            xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -screen "$SCREEN"
+            sleep 4
+            xcrun simctl io "$SIM_UDID" screenshot "screenshots/healmap_${SCREEN}.png"
+          done
 
-      - name: Save Screenshot for Download
+      - name: Save All Screenshots for Download
         uses: actions/upload-artifact@v5
         with:
-          name: healmap-ios-screenshots
-          path: healmap_ios_output.png
+          name: healmap-all-ios-screenshots
+          path: screenshots/*.png
