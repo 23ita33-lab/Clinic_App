@@ -1,0 +1,42 @@
+name: Build HealMap iOS & Capture Screenshots
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-and-capture:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate Xcode Project with XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Boot iPhone Simulator
+        run: |
+          UDID=$(xcrun simctl list devices available | grep "iPhone 16" | head -n 1 | grep -oE "[A-F0-9-]{36}")
+          xcrun simctl boot "$UDID"
+          echo "SIM_UDID=$UDID" >> $GITHUB_ENV
+
+      - name: Build & Launch HealMap App
+        run: |
+          xcodebuild build -project HealMap.xcodeproj -scheme HealMap -destination "id=$SIM_UDID" -derivedDataPath build
+          APP_PATH=$(find build -name "*.app" | head -n 1)
+          BUNDLE_ID=$(defaults read "$APP_PATH/Info.plist" CFBundleIdentifier)
+          xcrun simctl install "$SIM_UDID" "$APP_PATH"
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          sleep 5
+
+      - name: Take Simulator Screenshot
+        run: |
+          xcrun simctl io "$SIM_UDID" screenshot healmap_ios_output.png
+
+      - name: Save Screenshot for Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: healmap-ios-screenshots
+          path: healmap_ios_output.png
