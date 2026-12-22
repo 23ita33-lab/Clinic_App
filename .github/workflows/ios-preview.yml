@@ -13,7 +13,9 @@ jobs:
 
       - name: Install XcodeGen & Generate Project
         run: |
-          curl -L "https://github.com" -o xcodegen.zip
+          RELEASE_URL=$(curl -s https://github.com | grep "browser_download_url.*xcodegen.zip" | cut -d '"' -f 4)
+          echo "Downloading: $RELEASE_URL"
+          curl -fL "$RELEASE_URL" -o xcodegen.zip
           unzip -q xcodegen.zip
           ./xcodegen/bin/xcodegen generate
           rm -rf xcodegen xcodegen.zip
