@@ -12,10 +12,10 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Install XcodeGen & Generate Project
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          RELEASE_URL=$(curl -s https://github.com | grep "browser_download_url.*xcodegen.zip" | cut -d '"' -f 4)
-          echo "Downloading: $RELEASE_URL"
-          curl -fL "$RELEASE_URL" -o xcodegen.zip
+          gh release download --repo yonaskolb/XcodeGen --pattern "xcodegen.zip"
           unzip -q xcodegen.zip
           ./xcodegen/bin/xcodegen generate
           rm -rf xcodegen xcodegen.zip
