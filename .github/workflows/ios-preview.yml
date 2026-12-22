@@ -22,8 +22,7 @@ jobs:
           echo "Using Simulator UDID: $UDID"
           xcrun simctl boot "$UDID" || true
           echo "SIM_UDID=$UDID" >> $GITHUB_ENV
-
-      - name: Build & Launch HealMap App
+              - name: Build & Launch HealMap App
         run: |
           xcodebuild build \
             -project HealMap.xcodeproj \
@@ -33,11 +32,14 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
-          APP_PATH=$(find build -name "*.app" | head -n 1)
-          BUNDLE_ID=$(defaults read "$APP_PATH/Info.plist" CFBundleIdentifier)
+          APP_PATH="build/Build/Products/Debug-iphonesimulator/HealMap.app"
+          echo "Found app at: $APP_PATH"
+          BUNDLE_ID=$(defaults read "$(pwd)/$APP_PATH/Info.plist" CFBundleIdentifier)
+          echo "Bundle ID: $BUNDLE_ID"
           xcrun simctl install "$SIM_UDID" "$APP_PATH"
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
           sleep 5
+
 
       - name: Take Simulator Screenshot
         run: |
