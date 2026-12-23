@@ -20,6 +20,13 @@ public final class AppState: ObservableObject {
     @Published public var assessments: [Assessment] = []
     @Published public var reminders: [MedicineReminder] = []
 
+    // CI Screenshot & Deep-Link Sub-Page Triggers
+    @Published public var activeRoute: String? = nil
+    @Published public var showPatientLogSheet: Bool = false
+    @Published public var showNewAppointmentSheet: Bool = false
+    @Published public var showWoundHistorySheet: Bool = false
+    @Published public var selectedToolRoute: String? = nil
+
     @Published public var isLoading: Bool = false
     @Published public var errorMessage: String?
 
@@ -28,6 +35,51 @@ public final class AppState: ObservableObject {
 
     public init() {
         restoreSession()
+        handleLaunchArguments()
+    }
+
+    public func handleLaunchArguments() {
+        let args = ProcessInfo.processInfo.arguments
+        guard let flagIndex = args.firstIndex(of: "-screen"),
+              flagIndex + 1 < args.count else { return }
+
+        let route = args[flagIndex + 1].lowercased()
+        self.activeRoute = route
+
+        if route == "auth" {
+            self.isAuthenticated = false
+            return
+        }
+
+        // Bypass login screen for all authenticated routes
+        self.isAuthenticated = true
+
+        switch route {
+        case "home":
+            self.selectedTab = 0
+        case "patient_log":
+            self.selectedTab = 0
+            self.showPatientLogSheet = true
+        case "wound":
+            self.selectedTab = 1
+        case "wound_history":
+            self.selectedTab = 1
+            self.showWoundHistorySheet = true
+        case "hospital":
+            self.selectedTab = 2
+        case "doctor":
+            self.selectedTab = 3
+        case "doctor_booking":
+            self.selectedTab = 3
+            self.showNewAppointmentSheet = true
+        case "tools":
+            self.selectedTab = 4
+        default:
+            if route.hasPrefix("tool_") {
+                self.selectedTab = 4
+                self.selectedToolRoute = route
+            }
+        }
     }
 
     public func restoreSession() {
@@ -61,6 +113,9 @@ public final class AppState: ObservableObject {
     }
 
     public func refreshAllData(lat: Double, lng: Double) async {
+        // Avoid overwriting mock/empty states with network errors during CI screenshot runs
+        if activeRoute != nil { return }
+
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
@@ -86,12 +141,10 @@ public final class AppState: ObservableObject {
             self.assessments = scans
             self.reminders = rems
 
-            // Offline emergency cache
             if let encoded = try? JSONEncoder().encode(hosps) {
                 UserDefaults.standard.set(encoded, forKey: offlineHospitalsKey)
             }
         } catch {
-            // Fall back to cached offline hospitals if network unreachable
             if let data = UserDefaults.standard.data(forKey: offlineHospitalsKey),
                let cached = try? JSONDecoder().decode([Hospital].self, from: data) {
                 self.hospitals = cached
@@ -101,6 +154,7 @@ public final class AppState: ObservableObject {
     }
 
     public func refreshAppointments() async {
+        if activeRoute != nil { return }
         do {
             appointments = try await APIClient.shared.getAppointments()
             logSummary = try? await APIClient.shared.getPatientLogSummary()
@@ -110,6 +164,7 @@ public final class AppState: ObservableObject {
     }
 
     public func refreshPatientLogs(category: String? = nil, severity: String? = nil) async {
+        if activeRoute != nil { return }
         do {
             async let logsReq = APIClient.shared.getPatientLogs(category: category, severity: severity)
             async let summaryReq = APIClient.shared.getPatientLogSummary()
