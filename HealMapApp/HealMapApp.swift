@@ -3,8 +3,6 @@ import SwiftUI
 @main
 struct HealMapApp: App {
     @StateObject private var appState = AppState()
-    @StateObject private var locationManager = LocationManager()
-    @StateObject private var localizationManager = LocalizationManager()
 
     var initialScreen: String {
         let args = ProcessInfo.processInfo.arguments
@@ -41,8 +39,6 @@ struct HealMapApp: App {
                 }
             }
             .environmentObject(appState)
-            .environmentObject(locationManager)
-            .environmentObject(localizationManager)
         }
     }
 }
