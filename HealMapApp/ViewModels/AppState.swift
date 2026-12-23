@@ -20,12 +20,8 @@ public final class AppState: ObservableObject {
     @Published public var assessments: [Assessment] = []
     @Published public var reminders: [MedicineReminder] = []
 
-    // CI Screenshot & Deep-Link Sub-Page Triggers
+    // CI Screenshot & Deep-Link Route
     @Published public var activeRoute: String? = nil
-    @Published public var showPatientLogSheet: Bool = false
-    @Published public var showNewAppointmentSheet: Bool = false
-    @Published public var showWoundHistorySheet: Bool = false
-    @Published public var selectedToolRoute: String? = nil
 
     @Published public var isLoading: Bool = false
     @Published public var errorMessage: String?
@@ -51,34 +47,21 @@ public final class AppState: ObservableObject {
             return
         }
 
-        // Bypass login screen for all authenticated routes
         self.isAuthenticated = true
 
         switch route {
-        case "home":
+        case "home", "patient_log":
             self.selectedTab = 0
-        case "patient_log":
-            self.selectedTab = 0
-            self.showPatientLogSheet = true
         case "wound":
             self.selectedTab = 1
-        case "wound_history":
-            self.selectedTab = 1
-            self.showWoundHistorySheet = true
         case "hospital":
             self.selectedTab = 2
         case "doctor":
             self.selectedTab = 3
-        case "doctor_booking":
-            self.selectedTab = 3
-            self.showNewAppointmentSheet = true
         case "tools":
             self.selectedTab = 4
         default:
-            if route.hasPrefix("tool_") {
-                self.selectedTab = 4
-                self.selectedToolRoute = route
-            }
+            break
         }
     }
 
@@ -113,7 +96,6 @@ public final class AppState: ObservableObject {
     }
 
     public func refreshAllData(lat: Double, lng: Double) async {
-        // Avoid overwriting mock/empty states with network errors during CI screenshot runs
         if activeRoute != nil { return }
 
         isLoading = true
