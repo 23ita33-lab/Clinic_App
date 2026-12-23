@@ -5,7 +5,6 @@ on:
   workflow_dispatch:
 
 env:
-  # Change to "Clinic app/ios/HealMap" if project.yml is inside that subfolder
   PROJECT_DIR: "."
 
 jobs:
@@ -52,18 +51,18 @@ jobs:
           APP_DIR="build/Build/Products/Debug-iphonesimulator"
           APP_PATH="$APP_DIR/HealMap.app"
 
-          # 1. Create clean root zip for Appetize.io
+          # Package HealMap.app directly at root for Appetize.io
           (
             cd "$APP_DIR"
             zip -r "$GITHUB_WORKSPACE/HealMap-simulator.zip" HealMap.app
           )
 
-          # 2. Install & capture all screenshots
+          # Capture static PNG screenshots
           BUNDLE_ID=$(defaults read "$(pwd)/$APP_PATH/Info.plist" CFBundleIdentifier)
           xcrun simctl install "$SIM_UDID" "$APP_PATH"
           mkdir -p "$GITHUB_WORKSPACE/screenshots"
 
-          for SCREEN in auth home patient_log wound wound_history hospital doctor doctor_booking tools; do
+          for SCREEN in auth home patient_log wound hospital doctor tools; do
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
             xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -screen "$SCREEN"
             sleep 4
