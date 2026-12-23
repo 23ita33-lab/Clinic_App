@@ -42,12 +42,13 @@ jobs:
           xcrun simctl install "$SIM_UDID" "$APP_PATH"
           mkdir -p screenshots
 
-          for SCREEN in home wound hospital doctor tools; do
+       for SCREEN in auth home patient_log wound wound_history hospital doctor doctor_booking tools; do
             xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
             xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" -screen "$SCREEN"
             sleep 4
-            xcrun simctl io "$SIM_UDID" screenshot "screenshots/healmap_${SCREEN}.png"
+            xcrun simctl io "$SIM_UDID" screenshot "$GITHUB_WORKSPACE/screenshots/healmap_${SCREEN}.png"
           done
+
 
       - name: Save All Screenshots for Download
         uses: actions/upload-artifact@v5
