@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 
 env:
+  # Change to "Clinic app/ios/HealMap" if project.yml is inside that subfolder
   PROJECT_DIR: "."
 
 jobs:
@@ -35,7 +36,7 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           echo "SIM_UDID=$UDID" >> $GITHUB_ENV
 
-      - name: Build & Capture All Screens
+      - name: Build, Package for Appetize & Capture Screens
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           set -o pipefail
@@ -48,7 +49,16 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_IDENTITY=""
 
-          APP_PATH="build/Build/Products/Debug-iphonesimulator/HealMap.app"
+          APP_DIR="build/Build/Products/Debug-iphonesimulator"
+          APP_PATH="$APP_DIR/HealMap.app"
+
+          # 1. Create clean root zip for Appetize.io
+          (
+            cd "$APP_DIR"
+            zip -r "$GITHUB_WORKSPACE/HealMap-simulator.zip" HealMap.app
+          )
+
+          # 2. Install & capture all screenshots
           BUNDLE_ID=$(defaults read "$(pwd)/$APP_PATH/Info.plist" CFBundleIdentifier)
           xcrun simctl install "$SIM_UDID" "$APP_PATH"
           mkdir -p "$GITHUB_WORKSPACE/screenshots"
@@ -60,10 +70,12 @@ jobs:
             xcrun simctl io "$SIM_UDID" screenshot "$GITHUB_WORKSPACE/screenshots/healmap_${SCREEN}.png"
           done
 
-      - name: Save All Screenshots for Download
+      - name: Save Screenshots & Appetize Bundle
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: healmap-all-ios-screenshots
-          path: screenshots/*.png
+          name: healmap-ios-preview-bundle
+          path: |
+            screenshots/*.png
+            HealMap-simulator.zip
           if-no-files-found: ignore
